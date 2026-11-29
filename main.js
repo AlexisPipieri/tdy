@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const { shouldCheck } = require('./src/update-policy');
-const { createStore } = require('./src/task-store');
+const { createStore, saveLabel, deleteLabel } = require('./src/task-store');
 
 app.setName('tdy');
 
@@ -297,12 +297,20 @@ ipcMain.handle('check-for-updates', () => checkForUpdates());
 
 ipcMain.handle('get-labels', () => store.read());
 
-ipcMain.handle('update-labels', (event, data) => {
-  store.write(data);
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('reload-tasks');
-  }
-});
+// Always applied to what is on disk now: the Settings window's own copy can be stale
+function updateLabels(change) {
+  store.write(change(store.read()));
+  sendReload();
+}
+
+ipcMain.handle('save-label', (event, label) => updateLabels(data => saveLabel(data, label)));
+ipcMain.handle('delete-label', (event, id) => updateLabels(data => deleteLabel(data, id)));
+
+function sendReload() {
+  [mainWindow, settingsWindow].forEach(win => {
+    if (win && !win.isDestroyed()) win.webContents.send('reload-tasks');
+  });
+}
 
 // Update the badge count on the tray icon
 
@@ -427,11 +435,7 @@ function startFileWatcher() {
   fs.watch(DATA_DIR, (eventType, filename) => {
     if (filename !== 'tasks.json') return;
     clearTimeout(fileWatcherDebounce);
-    fileWatcherDebounce = setTimeout(() => {
-      if (mainWindow && mainWindow.webContents) {
-        mainWindow.webContents.send('reload-tasks');
-      }
-    }, 200);
+    fileWatcherDebounce = setTimeout(sendReload, 200);
   });
 }
 

@@ -14,6 +14,27 @@ function getNextColor(projects) {
   return COLOR_PALETTE.find(c => !used.includes(c)) ?? COLOR_PALETTE[(projects || []).length % COLOR_PALETTE.length];
 }
 
+// Label edits from Settings. They change only the label (and the tasks using it), so they can be
+// applied to freshly read data without overwriting changes made elsewhere in the meantime.
+function saveLabel(data, { id, name, color }) {
+  const projects = data.projects || [];
+  const exists = projects.some(p => p.id === id);
+  return {
+    ...data,
+    projects: exists
+      ? projects.map(p => (p.id === id ? { ...p, name, color } : p))
+      : [...projects, { id, name, color }],
+  };
+}
+
+function deleteLabel(data, id) {
+  return {
+    ...data,
+    projects: (data.projects || []).filter(p => p.id !== id),
+    tasks: data.tasks.map(t => (t.projectId === id ? { ...t, projectId: null } : t)),
+  };
+}
+
 function migrateTasks(data) {
   let changed = false;
   data.tasks = (data.tasks || []).map(task => {
@@ -139,4 +160,4 @@ function createStore(dataDir, { legacyDataDir } = {}) {
   return { read, write, dataFile };
 }
 
-module.exports = { createStore, migrateTasks, ACCENT, SCHEMA_VERSION, COLOR_PALETTE, getNextColor };
+module.exports = { createStore, migrateTasks, saveLabel, deleteLabel, ACCENT, SCHEMA_VERSION, COLOR_PALETTE, getNextColor };

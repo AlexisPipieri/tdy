@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createStore, SCHEMA_VERSION } = require('../src/task-store');
+const { createStore, saveLabel, deleteLabel, SCHEMA_VERSION } = require('../src/task-store');
 
 function tmpStore() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tdy-test-'));
@@ -82,4 +82,23 @@ test('legacy v0 files are migrated and versioned on read', () => {
   assert.equal(data.tasks[0].deadline, '2026-01-01');
   assert.equal(data.tasks[0].bucket, 'anytime');
   assert.equal(data.version, SCHEMA_VERSION);
+});
+
+test('label edits only touch the label and the tasks using it', () => {
+  const data = {
+    version: SCHEMA_VERSION,
+    projects: [{ id: 'w', name: 'Work', color: '#000' }],
+    tasks: [{ id: '1', title: 'a', projectId: 'w' }, { id: '2', title: 'b', projectId: null }],
+  };
+  const renamed = saveLabel(data, { id: 'w', name: 'Job', color: '#fff' });
+  assert.deepEqual(renamed.projects, [{ id: 'w', name: 'Job', color: '#fff' }]);
+  assert.deepEqual(renamed.tasks, data.tasks);
+
+  const added = saveLabel(data, { id: 'h', name: 'Home', color: '#111' });
+  assert.deepEqual(added.projects.map(p => p.name), ['Work', 'Home']);
+
+  const removed = deleteLabel(data, 'w');
+  assert.deepEqual(removed.projects, []);
+  assert.deepEqual(removed.tasks.map(t => t.projectId), [null, null]);
+  assert.equal(data.tasks[0].projectId, 'w');   // the input is left untouched
 });

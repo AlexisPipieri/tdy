@@ -61,11 +61,17 @@ document.getElementById('sort-btn').addEventListener('click', () => {
   renderLabels();
 });
 
-// ── Save labels ───────────────────────────────────────────
+// ── Save a label ──────────────────────────────────────────
 
-async function saveLabels() {
-  await ipcRenderer.invoke('update-labels', state);
+async function saveLabel({ id, name, color }) {
+  await ipcRenderer.invoke('save-label', { id, name, color });
 }
+
+// Tasks or labels changed elsewhere (main window, MCP). Leave the list alone while it is being edited:
+// the edit itself triggers another reload when it is saved.
+ipcRenderer.on('reload-tasks', () => {
+  if (!document.querySelector('.label-name-edit, .swatch-picker, .action-popover, .confirm-backdrop')) loadLabels();
+});
 
 // ── Render labels ─────────────────────────────────────────
 
@@ -131,7 +137,7 @@ function makeLabelRow(label, editMode = false) {
     nameEl.addEventListener('blur', () => {
       const trimmed = nameEl.value.trim();
       label.name = trimmed || prevName;
-      saveLabels();
+      if (label.name) saveLabel(label);   // a new label left empty is dropped, not saved
       renderLabels();
     });
   } else {
@@ -237,7 +243,7 @@ function toggleSwatchPicker(row, label, dot) {
       dot.style.background = color;
       dot.style.color = color;
       picker.remove();
-      saveLabels();
+      saveLabel(label);
     });
     picker.appendChild(swatch);
   });
@@ -281,10 +287,7 @@ document.getElementById('add-label-btn').addEventListener('click', () => {
   input.addEventListener('blur', () => {
     if (!newLabel.name) {
       state.projects = state.projects.filter(p => p.id !== newLabel.id);
-      row.remove();
-      if (state.projects.length === 0) renderLabels();
-    } else {
-      saveLabels();
+      renderLabels();
     }
   }, { once: true });
 });
@@ -296,14 +299,17 @@ function showConfirm(title, detail, onConfirm) {
   backdrop.className = 'confirm-backdrop';
   backdrop.innerHTML = `
     <div class="confirm-modal">
-      <p class="confirm-title">${title}</p>
-      <p class="confirm-detail">${detail}</p>
+      <p class="confirm-title"></p>
+      <p class="confirm-detail"></p>
       <div class="confirm-actions">
         <button class="confirm-cancel-btn">Cancel</button>
         <button class="confirm-delete-btn">Delete</button>
       </div>
     </div>
   `;
+  // Contains label names: set as text, never as HTML
+  backdrop.querySelector('.confirm-title').textContent = title;
+  backdrop.querySelector('.confirm-detail').textContent = detail;
   document.body.appendChild(backdrop);
   requestAnimationFrame(() => backdrop.classList.add('visible'));
 
@@ -325,7 +331,7 @@ function showConfirm(title, detail, onConfirm) {
 function deleteLabel(labelId) {
   state.projects = state.projects.filter(p => p.id !== labelId);
   state.tasks.forEach(t => { if (t.projectId === labelId) t.projectId = null; });
-  saveLabels();
+  ipcRenderer.invoke('delete-label', labelId);
   renderLabels();
 }
 

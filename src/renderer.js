@@ -1022,7 +1022,7 @@ function showDotsMenu(anchorEl, taskId) {
       if (lq && !exactMatch) {
         const createOpt = document.createElement('div');
         createOpt.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 12px;cursor:pointer;font-size:12px;color:var(--accent-strong);border-top:1px solid #e4e4e7;margin-top:2px;';
-        createOpt.innerHTML = `<span style="font-weight:bold;font-size:14px;line-height:1;flex-shrink:0;">+</span><span>Create "${q}"</span>`;
+        createOpt.innerHTML = `<span style="font-weight:bold;font-size:14px;line-height:1;flex-shrink:0;">+</span><span>Create "${escapeHtml(q)}"</span>`;
         createOpt.addEventListener('mouseover', () => { createOpt.style.background = '#f4f4f5'; });
         createOpt.addEventListener('mouseout',  () => { createOpt.style.background = ''; });
         createOpt.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); assignProjectToTask(taskId, createProject(q).id); hideDotsMenu(); });
@@ -1192,7 +1192,8 @@ function renderTaskRow(task, draggable = false, position = 'middle') {
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
-  return div.innerHTML;
+  // innerHTML leaves quotes alone, but this is also used inside attributes (value="...")
+  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 // --- Token mirror ---
