@@ -347,6 +347,19 @@ document.getElementById('show-in-finder-btn').addEventListener('click', () => {
   ipcRenderer.invoke('show-in-finder');
 });
 
+// ── Claude: connect ───────────────────────────────────────
+
+function wireConnectButton(btnId, descId, channel, doneText) {
+  const desc = document.getElementById(descId);
+  document.getElementById(btnId).addEventListener('click', async () => {
+    const error = await ipcRenderer.invoke(channel);
+    desc.textContent = error || doneText;
+  });
+}
+
+wireConnectButton('connect-desktop-btn', 'claude-desktop-desc', 'connect-claude-desktop', 'Confirm the install in Claude to finish.');
+wireConnectButton('copy-code-btn', 'claude-code-desc', 'copy-claude-code-command', 'Copied. Paste it in your terminal, then start a new Claude Code session.');
+
 // ── About: check for updates ──────────────────────────────
 
 const updateBtn = document.getElementById('check-updates-btn');

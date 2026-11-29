@@ -133,6 +133,14 @@
       margin-top: 1px;
     }
 
+    .section-intro, .section-note {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #52525b;
+      margin: 0 2px 20px;
+    }
+    .section-note { font-size: 11.5px; color: #71717a; }
+
     /* ── Toggle ── */
     .toggle {
       position: relative;
@@ -551,6 +559,9 @@
       <button class="nav-item" data-section="labels">
         <i class="ph ph-tag"></i> Labels
       </button>
+      <button class="nav-item" data-section="claude">
+        <i class="ph ph-plugs-connected"></i> Claude
+      </button>
       <button class="nav-item" data-section="about">
         <i class="ph ph-info"></i> About
       </button>
@@ -619,6 +630,31 @@
           <div></div>
         </div>
         <div id="labels-list"></div>
+      </section>
+
+      <!-- Claude -->
+      <section id="section-claude">
+        <p class="section-intro">Let Claude read and edit your tasks. Ask it to plan your day, add tasks from your notes or review your week.</p>
+        <div class="setting-group">
+          <div class="group-label">Connect</div>
+          <div class="group-body">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Claude Desktop</div>
+                <div class="setting-desc" id="claude-desktop-desc">Opens Claude, which asks you to confirm the install.</div>
+              </div>
+              <button class="finder-btn" id="connect-desktop-btn">Connect</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Claude Code</div>
+                <div class="setting-desc" id="claude-code-desc">Copies a command to run in your terminal.</div>
+              </div>
+              <button class="finder-btn" id="copy-code-btn">Copy command</button>
+            </div>
+          </div>
+        </div>
+        <p class="section-note">Your tasks stay on this Mac. When you ask Claude about them, the ones it reads are sent to Claude as part of your conversation.</p>
       </section>
 
       <!-- About -->

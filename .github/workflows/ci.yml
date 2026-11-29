@@ -23,6 +23,12 @@ jobs:
         run: |
           node --check main.js
           for f in src/*.js; do node --check "$f"; done
+      - name: MCP server (source, single-file build and Claude Desktop extension)
+        run: |
+          npm run build:mcp
+          node mcp/smoke-test.mjs node mcp/index.js
+          node mcp/smoke-test.mjs node mcp/dist/server.cjs
+          node mcp/smoke-test.mjs node mcp/dist/extension/server/index.cjs
       - name: Generated CSS is up to date
         run: |
           npm run build:css

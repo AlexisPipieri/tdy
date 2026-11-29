@@ -74,9 +74,14 @@ The `v*` tag triggers `.github/workflows/release.yml` (~5 min): tests, signs, no
 - Tools: `list_tasks` (open tasks + today's date, filters by bucket/label/overdue/due_before), `list_completed` (date range, default last 7 days), `list_labels`, `add_tasks` (batch; follows the add-position setting), `complete_task`, `update_task` (incl. position and reopen), `delete_task`
 - Prompts: `plan_my_day`, `weekly_review`
 - The UI calls projects "labels", so the MCP surface does too (`label` fields map to `projectId`)
-- Local setup: `cd mcp && npm install`, then `claude mcp add tdy node /path/to/Todo/mcp/index.js`. `TDY_DATA_DIR` points it at another data folder (e.g. `~/Library/Application Support/tdy-test`)
-- Not shipped in the packaged app yet
-- The app picks up MCP writes through its file watcher (200 ms debounce). A save from the app inside that window would overwrite the MCP change
+- `npm run build:mcp` (`mcp/build.mjs`, part of `npm run build`) writes to `mcp/dist/`, shipped in the app as `Contents/Resources/mcp/`:
+  - `server.cjs`: the server bundled with esbuild into one file. It runs on the app's own binary with `ELECTRON_RUN_AS_NODE=1`, so users don't need Node
+  - `tdy.mcpb`: the Claude Desktop extension. Claude keeps its own copy, so its launcher (`mcp/launcher.cjs`) runs the installed app's `server.cjs` when it finds it and falls back to the copy inside the extension
+- Settings → Claude: "Connect" opens `tdy.mcpb` (Claude Desktop asks the user to confirm); "Copy command" copies the `claude mcp add` command (`src/mcp-connect.js`). tdy never writes Claude's config files: users report Claude Desktop erasing hand-added servers from `claude_desktop_config.json`
+- Test any build end to end (uses a temporary data folder): `node mcp/smoke-test.mjs node mcp/index.js`. CI runs it on the source, the bundle and the extension; the release workflow on the signed app
+- Local dev setup: `claude mcp add tdy node /path/to/Todo/mcp/index.js` (dependencies come from the root `npm install`). `TDY_DATA_DIR` points the server at another data folder (e.g. `~/Library/Application Support/tdy-test`)
+- Task titles and label names can come from outside text through Claude, and the windows have Node access: always use `escapeHtml` (safe in attributes too) or `textContent`. The CSP in both HTML files blocks inline scripts as a second line of defence
+- Never save a whole copy of the data from a window that may be stale. Label edits from Settings go through `save-label` / `delete-label`, which apply to freshly read data. The main window still saves its full list: it reloads 200 ms after an outside write, and a save inside that window would overwrite that write
 
 ## Data
 

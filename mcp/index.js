@@ -7,21 +7,18 @@ import {
 import { readFileSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';
-import { createRequire } from 'module';
-
-const require = createRequire(import.meta.url);
-const { createStore } = require('../src/task-store.js');
-const { createTools } = require('../src/mcp-tools.js');
-const { version } = require('../package.json');
+import taskStore from '../src/task-store.js';
+import mcpTools from '../src/mcp-tools.js';
+import pkg from '../package.json' with { type: 'json' };
 
 // TDY_DATA_DIR points the server at another data folder (e.g. the tdy-test one used by `npm run dev:seed`)
 const dataDir = process.env.TDY_DATA_DIR || join(homedir(), 'Library', 'Application Support', 'tdy');
 const readPrefs = () => {
   try { return JSON.parse(readFileSync(join(dataDir, 'prefs.json'), 'utf8')); } catch { return {}; }
 };
-const { tools, prompts, call } = createTools(createStore(dataDir), { readPrefs });
+const { tools, prompts, call } = mcpTools.createTools(taskStore.createStore(dataDir), { readPrefs });
 
-const server = new Server({ name: 'tdy', version }, { capabilities: { tools: {}, prompts: {} } });
+const server = new Server({ name: 'tdy', version: pkg.version }, { capabilities: { tools: {}, prompts: {} } });
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
 
@@ -43,4 +40,5 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
   };
 });
 
-await server.connect(new StdioServerTransport());
+// No top-level await: mcp/build.mjs bundles this file as CommonJS
+server.connect(new StdioServerTransport());

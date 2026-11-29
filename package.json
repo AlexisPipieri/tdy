@@ -6,19 +6,23 @@
   "scripts": {
     "start": "electron .",
     "build:css": "node_modules/.bin/tailwindcss -i ./src/styles.css -o ./src/output.css",
+    "build:mcp": "node mcp/build.mjs",
+    "build": "npm run build:css && npm run build:mcp",
     "watch:css": "node_modules/.bin/tailwindcss -i ./src/styles.css -o ./src/output.css --watch",
-    "dev": "npm run build:css && electron .",
-    "dev:seed": "npm run build:css && TDY_ENV=test electron .",
-    "package": "npm run build:css && electron-builder --mac dir",
+    "dev": "npm run build && electron .",
+    "dev:seed": "npm run build && TDY_ENV=test electron .",
+    "package": "npm run build && electron-builder --mac dir",
     "install-app": "npm run package && rm -rf /Applications/tdy.app && cp -r dist/mac-arm64/tdy.app /Applications/tdy.app && rm -rf dist",
-    "dist": "npm run build:css && electron-builder --mac dmg zip",
+    "dist": "npm run build && electron-builder --mac dmg zip",
     "test": "node --test \"tests/*.test.js\""
   },
   "author": "",
   "license": "MIT",
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "electron": "^40.0.0",
     "electron-builder": "^26.7.0",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^3.4.0"
   },
   "dependencies": {
@@ -35,6 +39,16 @@
       "assets/**/*",
       "node_modules/@phosphor-icons/web/src/regular/**",
       "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "mcp/dist",
+        "to": "mcp",
+        "filter": [
+          "server.cjs",
+          "tdy.mcpb"
+        ]
+      }
     ],
     "dmg": {
       "artifactName": "tdy-arm64.dmg"

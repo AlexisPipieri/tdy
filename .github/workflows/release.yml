@@ -91,7 +91,7 @@ jobs:
 
       - name: Build, sign and notarize (no publishing yet)
         run: |
-          npm run build:css
+          npm run build
           npx electron-builder --mac dmg zip --publish never
 
       - name: Verify the build before publishing
@@ -104,6 +104,9 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           grep -q "^version: $version$" dist/latest-mac.yml || { echo "::error::latest-mac.yml has the wrong version"; exit 1; }
           grep -q "\.zip" dist/latest-mac.yml || { echo "::error::latest-mac.yml has no zip, in-app updates would fail"; exit 1; }
+          # The MCP server must run on the signed app's own binary, and the extension must be there
+          ELECTRON_RUN_AS_NODE=1 node mcp/smoke-test.mjs "$app/Contents/MacOS/tdy" "$app/Contents/Resources/mcp/server.cjs"
+          unzip -tq "$app/Contents/Resources/mcp/tdy.mcpb"
           ls -la dist
 
       - name: Publish the GitHub release

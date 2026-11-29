@@ -1,8 +1,9 @@
-const { app, BrowserWindow, Tray, nativeImage, ipcMain, screen, Menu, shell, dialog, Notification, powerMonitor } = require('electron');
+const { app, BrowserWindow, Tray, nativeImage, ipcMain, screen, Menu, shell, dialog, Notification, powerMonitor, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 const { shouldCheck } = require('./src/update-policy');
+const { claudeCodeCommand } = require('./src/mcp-connect');
 const { createStore, saveLabel, deleteLabel } = require('./src/task-store');
 
 app.setName('tdy');
@@ -294,6 +295,24 @@ ipcMain.handle('get-update-ready', () => updateReady);
 ipcMain.handle('install-update', () => installUpdate());
 
 ipcMain.handle('check-for-updates', () => checkForUpdates());
+
+// ── Connect to Claude ────────────────────────────────────
+// Built by mcp/build.mjs. tdy never edits Claude's config files: Claude Desktop installs the extension
+// after asking the user, and for Claude Code the user runs the copied command.
+const MCP_DIR = app.isPackaged ? path.join(process.resourcesPath, 'mcp') : path.join(__dirname, 'mcp', 'dist');
+
+// Returns an error message to show, or null
+ipcMain.handle('connect-claude-desktop', async () => {
+  const error = await shell.openPath(path.join(MCP_DIR, 'tdy.mcpb'));
+  return error ? "Couldn't open the extension. Is Claude Desktop installed?" : null;
+});
+
+ipcMain.handle('copy-claude-code-command', () => {
+  // Outside Applications, macOS may run the app from a temporary path that stops working later
+  if (app.isPackaged && !app.isInApplicationsFolder()) return 'Move tdy to your Applications folder first.';
+  clipboard.writeText(claudeCodeCommand({ execPath: process.execPath, serverPath: path.join(MCP_DIR, 'server.cjs') }));
+  return null;
+});
 
 ipcMain.handle('get-labels', () => store.read());
 
