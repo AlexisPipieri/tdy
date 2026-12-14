@@ -1,6 +1,6 @@
 {
   "name": "tdy",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "A minimal macOS menu bar todo app",
   "main": "main.js",
   "scripts": {
